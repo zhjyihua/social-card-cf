@@ -1,0 +1,12 @@
+name = "social-card-generator"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Static frontend served by Workers Assets; /api/* always hits the Worker.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# No secrets, no database, no bindings needed.
+# /api/fetch proxies the public fxtwitter API and inlines images as data URLs.

@@ -1,0 +1,1 @@
+{"devDependencies":{"wrangler":"^4.0.0"},"name":"social-card-cf","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev --port 8787","test:api":"node test/test-api.mjs","test:render":"node test/test-render.mjs"},"type":"module","version":"1.0.0"}
