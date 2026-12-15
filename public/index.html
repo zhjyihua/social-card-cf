@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>社交卡片生成器 · 把长文做成图片卡</title>
+<meta name="description" content="粘贴 X 链接或长文，一键生成 1080 宽高清图片卡组，5 套模板、自动分页、批量打包下载。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%2339ff6a' font-family='sans-serif' font-weight='700'%3E%E5%8D%A1%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f6f3ec; --card:#fff; --ink:#1f2430; --sub:#6b7280; --line:#e7e2d6;
+  --accent:#0e9f6e; --accent-dark:#0b7d57; --dark:#111827; --radius:16px;
+  --shadow:0 6px 24px rgba(31,36,48,.08);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  font-size:16px; line-height:1.6}
+.wrap{max-width:760px; margin:0 auto; padding:0 16px 48px}
+header.top{padding:28px 0 8px; text-align:center}
+header.top .logo{display:inline-flex; align-items:center; gap:10px}
+header.top .mark{width:44px; height:44px; border-radius:12px; background:var(--dark);
+  display:flex; align-items:center; justify-content:center; color:#39ff6a; font-weight:800; font-size:20px}
+header.top h1{font-size:26px; margin:10px 0 4px; letter-spacing:.5px}
+header.top p{margin:0; color:var(--sub); font-size:14px}
+.steps{display:flex; gap:8px; justify-content:center; margin:18px 0 6px; flex-wrap:wrap}
+.steps a{display:inline-flex; align-items:center; gap:7px; padding:7px 14px; border-radius:999px;
+  background:#fff; border:1px solid var(--line); color:var(--ink); text-decoration:none; font-size:14px}
+.steps a b{display:inline-flex; width:20px; height:20px; border-radius:50%; background:var(--accent);
+  color:#fff; align-items:center; justify-content:center; font-size:12px}
+section.card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:20px; margin-top:18px}
+section.card h2{margin:0 0 4px; font-size:19px}
+section.card .hint{color:var(--sub); font-size:13px; margin:0 0 14px}
+.tabs{display:flex; gap:8px; margin-bottom:14px}
+.tabs button{flex:1; padding:11px 6px; border-radius:12px; border:1px solid var(--line);
+  background:#faf8f2; font-size:15px; cursor:pointer; color:var(--ink)}
+.tabs button.on{background:var(--dark); color:#fff; border-color:var(--dark)}
+label.f{display:block; font-size:13px; color:var(--sub); margin:12px 0 5px}
+input[type=text], input[type=url], textarea{width:100%; padding:12px 14px; border:1px solid var(--line);
+  border-radius:12px; font-size:16px; background:#fffdf8; color:var(--ink); font-family:inherit}
+textarea{min-height:120px; resize:vertical; line-height:1.7}
+textarea#docText{min-height:220px}
+input:focus, textarea:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:transparent}
+.row{display:flex; gap:10px; flex-wrap:wrap}
+.row>*{flex:1; min-width:140px}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:13px 20px;
+  border-radius:12px; border:1px solid var(--dark); background:var(--dark); color:#fff;
+  font-size:16px; cursor:pointer; width:100%}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.55; cursor:default}
+.btn.green{background:var(--accent); border-color:var(--accent)}
+.btn.ghost{background:#fff; color:var(--ink); border-color:var(--line)}
+.btn.sm{width:auto; padding:9px 14px; font-size:14px}
+.status{font-size:14px; margin-top:10px; min-height:22px}
+.status.err{color:#c0392b}
+.status.ok{color:var(--accent-dark)}
+.author-preview{display:flex; align-items:center; gap:10px; margin-top:10px; font-size:14px; color:var(--sub)}
+.author-preview img{width:36px; height:36px; border-radius:50%; object-fit:cover}
+.media-strip{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+.media-strip .mi{position:relative; width:84px; height:84px; border-radius:10px; overflow:hidden; border:1px solid var(--line)}
+.media-strip .mi img{width:100%; height:100%; object-fit:cover; display:block}
+.media-strip .mi button{position:absolute; top:4px; right:4px; width:24px; height:24px; border-radius:50%;
+  border:none; background:rgba(0,0,0,.65); color:#fff; cursor:pointer; font-size:13px; line-height:1}
+.tpl-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+@media(min-width:560px){.tpl-grid{grid-template-columns:repeat(3,1fr)}}
+.tpl-btn{border:2px solid var(--line); border-radius:14px; padding:10px; background:#fff; cursor:pointer; text-align:left}
+.tpl-btn.on{border-color:var(--accent)}
+.tpl-btn .sw{display:block; height:64px; border-radius:9px; margin-bottom:8px; position:relative; overflow:hidden}
+.tpl-btn .nm{font-size:15px; font-weight:700}
+.tpl-btn .ds{font-size:12px; color:var(--sub)}
+.sw-geek{background:#0a0f0a; color:#39ff6a; font-family:ui-monospace,monospace; font-size:12px; padding:8px}
+.sw-memo{background:#f2ede1; padding:8px}.sw-memo i{display:block; background:#fffdf5; border-radius:8px; height:100%; box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.sw-poster{background:#000; color:#fff; font-weight:900; font-size:20px; padding:8px; line-height:1.15}
+.sw-grid{background:#fdfdf8; background-image:linear-gradient(#dbe5f0 1px,transparent 1px),linear-gradient(90deg,#dbe5f0 1px,transparent 1px); background-size:14px 14px}
+.sw-fresh{background:linear-gradient(135deg,#a7f3d0,#bae6fd); padding:8px}.sw-fresh i{display:block; background:#fff; border-radius:8px; height:100%; box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.seg{display:flex; gap:8px}
+.seg button{flex:1; padding:10px 6px; border-radius:10px; border:1px solid var(--line); background:#faf8f2; cursor:pointer; font-size:15px}
+.seg button.on{background:var(--dark); color:#fff; border-color:var(--dark)}
+.slider-row{display:flex; align-items:center; gap:12px}
+.slider-row input[type=range]{flex:1; accent-color:var(--accent); height:32px}
+.slider-row .val{min-width:52px; text-align:right; font-variant-numeric:tabular-nums; color:var(--sub); font-size:14px}
+.grad-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.grad-preset{width:44px; height:44px; border-radius:12px; border:2px solid var(--line); cursor:pointer; padding:0}
+.grad-preset.on{border-color:var(--accent)}
+.color-pick{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--sub)}
+.color-pick input[type=color]{width:44px; height:44px; border:1px solid var(--line); border-radius:12px; padding:2px; background:#fff; cursor:pointer}
+.check{display:flex; align-items:center; gap:10px; font-size:15px; margin-top:14px; cursor:pointer}
+.check input{width:22px; height:22px; accent-color:var(--accent)}
+#preview{display:grid; grid-template-columns:1fr; gap:18px; margin-top:6px}
+@media(min-width:640px){#preview{grid-template-columns:1fr 1fr}}
+.page-box{text-align:center}
+.page-box canvas{width:100%; height:auto; border-radius:10px; box-shadow:0 8px 28px rgba(31,36,48,.16); display:block; background:#fff}
+.page-box .dl{margin-top:9px}
+.empty{border:1.5px dashed var(--line); border-radius:14px; padding:34px 18px; text-align:center; color:var(--sub); font-size:15px}
+.history-item{display:flex; align-items:center; gap:10px; padding:11px 12px; border:1px solid var(--line);
+  border-radius:12px; margin-top:9px; background:#fffdf8; cursor:pointer}
+.history-item .t{flex:1; min-width:0}
+.history-item .t .tt{font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.history-item .t .tm{font-size:12px; color:var(--sub)}
+.history-item button{border:none; background:none; color:#c0392b; font-size:18px; cursor:pointer; padding:4px 8px}
+#toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:var(--dark);
+  color:#fff; padding:11px 20px; border-radius:999px; font-size:14px; opacity:0; pointer-events:none;
+  transition:all .25s; z-index:50; max-width:88vw; text-align:center}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+footer.site{margin-top:34px; text-align:center; color:var(--sub); font-size:13px; line-height:1.9}
+footer.site .brand{font-size:16px; color:var(--ink); font-weight:700; letter-spacing:2px}
+code.k{background:#f1ede0; border-radius:6px; padding:1px 6px; font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><span class="mark">卡</span></div>
+    <h1>社交卡片生成器</h1>
+    <p>把 X 长文、帖子、播客稿，一键做成高清图片卡组</p>
+    <nav class="steps">
+      <a href="#step1"><b>1</b>输入内容</a>
+      <a href="#step2"><b>2</b>选模板</a>
+      <a href="#step3"><b>3</b>导出图片</a>
+    </nav>
+  </header>
+
+  <!-- Step 1 -->
+  <section class="card" id="step1">
+    <h2>第一步 · 输入内容</h2>
+    <p class="hint">粘贴 X 链接自动抓取全文，或直接输入文字、粘贴播客稿。</p>
+    <div class="tabs" role="tablist">
+      <button type="button" data-tab="x" class="on">X 链接</button>
+      <button type="button" data-tab="text">直接输入</button>
+      <button type="button" data-tab="podcast">播客稿</button>
+    </div>
+
+    <div id="panel-x">
+      <label class="f" for="xUrl">X / Twitter 帖子链接（长文 Article 也可以）</label>
+      <input type="url" id="xUrl" placeholder="https://x.com/用户名/status/1234567890" autocomplete="off" inputmode="url">
+      <div style="height:10px"></div>
+      <button type="button" class="btn green" id="btnFetch">抓取内容</button>
+      <div class="status" id="fetchStatus"></div>
+    </div>
+
+    <div id="panel-text" hidden>
+      <label class="f" for="docTitle">卡片标题（可空）</label>
+      <input type="text" id="docTitle" placeholder="例如：一篇值得收藏的长文">
+      <label class="f" for="docText">正文（可编辑；<code class="k">##</code> 小标题 · <code class="k">-</code> 列表 · <code class="k">&gt;</code> 引用 · <code class="k">**加粗**</code> · 空行分段）</label>
+      <textarea id="docText" placeholder="在这里输入或粘贴要做成卡片的文字…"></textarea>
+      <div class="row">
+        <div><label class="f" for="authorName">作者昵称（可空）</label><input type="text" id="authorName" placeholder="昵称"></div>
+        <div><label class="f" for="authorHandle">作者账号（可空）</label><input type="text" id="authorHandle" placeholder="@handle"></div>
+      </div>
+      <div class="author-preview" id="authorPreview" hidden></div>
+      <div class="media-strip" id="mediaStrip"></div>
+      <div style="height:12px"></div>
+      <button type="button" class="btn ghost" id="btnDemo">填入示例内容</button>
+    </div>
+
+    <div id="panel-podcast" hidden>
+      <label class="f" for="podcastText">播客 / 访谈逐字稿（自动去掉时间戳）</label>
+      <textarea id="podcastText" placeholder="粘贴带时间戳的逐字稿，例如：[00:12:34] 今天我们聊聊…"></textarea>
+      <div style="height:10px"></div>
+      <button type="button" class="btn green" id="btnPodcast">去时间戳并填入编辑器</button>
+      <div class="status" id="podcastStatus"></div>
+    </div>
+
+    <div style="height:14px"></div>
+    <button type="button" class="btn" id="btnGenerate">生成卡片</button>
+
+    <div id="historyBox" hidden>
+      <label class="f">历史卡组（保存在本机浏览器）</label>
+      <div id="historyList"></div>
+      <div style="height:10px"></div>
+      <button type="button" class="btn ghost sm" id="btnClearHistory">清空历史</button>
+    </div>
+  </section>
+
+  <!-- Step 2 -->
+  <section class="card" id="step2">
+    <h2>第二步 · 选模板与排版</h2>
+    <p class="hint">调整后自动重新生成，长内容自动分页。</p>
+    <div class="tpl-grid" id="tplGrid">
+      <button type="button" class="tpl-btn on" data-tpl="geek"><span class="sw sw-geek">&gt;_ hello<br>█ █ █</span><span class="nm">暗黑极客</span><br><span class="ds">黑底荧光绿 · 等宽感</span></button>
+      <button type="button" class="tpl-btn" data-tpl="memo"><span class="sw sw-memo"><i></i></span><span class="nm">苹果备忘录</span><br><span class="ds">米白纸 · 圆角卡片</span></button>
+      <button type="button" class="tpl-btn" data-tpl="poster"><span class="sw sw-poster">大字<br>报！</span><span class="nm">高对比大字报</span><br><span class="ds">黑底白字 · 大字号</span></button>
+      <button type="button" class="tpl-btn" data-tpl="grid"><span class="sw sw-grid"></span><span class="nm">网格纸笔记</span><br><span class="ds">网格线 · 手写感</span></button>
+      <button type="button" class="tpl-btn" data-tpl="fresh"><span class="sw sw-fresh"><i></i></span><span class="nm">清新渐变</span><br><span class="ds">浅色渐变 · 圆角白卡</span></button>
+    </div>
+
+    <label class="f">图片比例</label>
+    <div class="seg" id="ratioSeg">
+      <button type="button" data-ratio="3:4" class="on">3 : 4 竖版</button>
+      <button type="button" data-ratio="4:5">4 : 5</button>
+      <button type="button" data-ratio="1:1">1 : 1 方图</button>
+    </div>
+
+    <label class="f" for="fontSize">正文字号</label>
+    <div class="slider-row">
+      <input type="range" id="fontSize" min="28" max="64" step="1" value="40">
+      <span class="val" id="fontSizeVal">40px</span>
+    </div>
+
+    <label class="f">背景渐变（覆盖模板背景）</label>
+    <div class="grad-row" id="gradRow">
+      <button type="button" class="grad-preset" data-from="#a7f3d0" data-to="#bae6fd" style="background:linear-gradient(135deg,#a7f3d0,#bae6fd)" title="薄荷天空"></button>
+      <button type="button" class="grad-preset" data-from="#fda4af" data-to="#fde68a" style="background:linear-gradient(135deg,#fda4af,#fde68a)" title="晚霞"></button>
+      <button type="button" class="grad-preset" data-from="#c4b5fd" data-to="#f9a8d4" style="background:linear-gradient(135deg,#c4b5fd,#f9a8d4)" title="紫罗兰"></button>
+      <button type="button" class="grad-preset" data-from="#0f2027" data-to="#2c5364" style="background:linear-gradient(135deg,#0f2027,#2c5364)" title="深海"></button>
+      <button type="button" class="grad-preset" data-from="#0a0f0a" data-to="#14532d" style="background:linear-gradient(135deg,#0a0f0a,#14532d)" title="墨绿终端"></button>
+      <button type="button" class="grad-preset" data-from="#e0f2fe" data-to="#f0fdf4" style="background:linear-gradient(135deg,#e0f2fe,#f0fdf4)" title="雾蓝"></button>
+      <span class="color-pick">自选 <input type="color" id="gradFrom" value="#a7f3d0"> → <input type="color" id="gradTo" value="#bae6fd"></span>
+      <button type="button" class="btn ghost sm" id="btnGradReset">恢复模板背景</button>
+    </div>
+
+    <label class="check"><input type="checkbox" id="showAuthor" checked> 显示作者行（头像 / 昵称 / 账号）</label>
+
+    <label class="f" for="footerText">页脚文字（可空，页码自动显示）</label>
+    <input type="text" id="footerText" placeholder="例如：@你的账号 · 收藏慢慢看">
+  </section>
+
+  <!-- Step 3 -->
+  <section class="card" id="step3">
+    <h2>第三步 · 预览与导出</h2>
+    <p class="hint" id="pageInfo">导出为 1080 宽高清 PNG，预览与导出完全一致。</p>
+    <div id="preview"><div class="empty">还没有卡片。完成第一步后点「生成卡片」。</div></div>
+    <div style="height:16px"></div>
+    <button type="button" class="btn green" id="btnZip" disabled>全部打包下载 ZIP</button>
+  </section>
+
+  <footer class="site">
+    <div class="brand">不会代码，也能做产品</div>
+    <div>社交卡片生成器 · 内容在本机浏览器排版生成，历史记录只保存在你的设备上</div>
+  </footer>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ================= Social Visual Card Generator =================
+   Canvas-rendered cards: preview canvas IS the export canvas (1080 wide),
+   so preview and PNG export are pixel-identical. */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const PAGE_W = 1080;
+const RATIO_H = { '3:4': 1440, '4:5': 1350, '1:1': 1080 };
+const FONT_SANS = '-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif';
+const FONT_MONO = 'ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans SC",monospace';
+const FONT_KAITI = '"Kaiti SC","STKaiti","KaiTi","Noto Serif SC","Source Han Serif SC",serif';
+
+const TEMPLATES = {
+  geek: {
+    name: '暗黑极客', font: 'mono', fontMult: 1, lineHeight: 1.7, defaultFont: 38,
+    padX: 84, padTop: 78, card: null, decor: 'terminal',
+    bg: { type: 'gradient', from: '#070a07', to: '#0d1510' },
+    dark: { ink: '#e8f5e9', sub: '#8fae94', accent: '#39ff6a', heading: '#39ff6a', line: '#1e3a24', codeBg: '#0f1f12', quoteBar: '#39ff6a', titleInk: '#39ff6a' },
+    light: { ink: '#14261a', sub: '#4c6653', accent: '#0a8a3c', heading: '#0a8a3c', line: '#cfe3d3', codeBg: '#e7f3e9', quoteBar: '#0a8a3c', titleInk: '#0a8a3c' },
+  },
+  memo: {
+    name: '苹果备忘录', font: 'sans', fontMult: 1, lineHeight: 1.75, defaultFont: 40,
+    padX: 76, padTop: 72, card: { inset: 44, radius: 36, fill: '#fffdf5' }, decor: 'none',
+    bg: { type: 'solid', color: '#f2ede1' },
+    dark: { ink: '#22201c', sub: '#8a8578', accent: '#c79a00', heading: '#22201c', line: '#ece5d3', codeBg: '#f6f1e2', quoteBar: '#e6c34a', titleInk: '#22201c' },
+    light: null,
+  },
+  poster: {
+    name: '高对比大字报', font: 'sans', fontMult: 1.55, lineHeight: 1.42, defaultFont: 36,
+    padX: 72, padTop: 84, card: null, decor: 'bar', bodyWeight: 700,
+    bg: { type: 'solid', color: '#000000' },
+    dark: { ink: '#ffffff', sub: '#bdbdbd', accent: '#ff3b30', heading: '#ffffff', line: '#333333', codeBg: '#1a1a1a', quoteBar: '#ff3b30', titleInk: '#ffffff' },
+    light: { ink: '#111111', sub: '#555555', accent: '#e02424', heading: '#111111', line: '#dddddd', codeBg: '#f0f0f0', quoteBar: '#e02424', titleInk: '#111111' },
+  },
+  grid: {
+    name: '网格纸笔记', font: 'kaiti', fontMult: 1, lineHeight: 1.8, defaultFont: 40,
+    padX: 96, padTop: 84, card: null, decor: 'grid',
+    bg: { type: 'solid', color: '#fdfdf8' },
+    dark: { ink: '#243044', sub: '#6b7a90', accent: '#3b6ea5', heading: '#1d3a5f', line: '#d7e0ec', codeBg: '#eef3f9', quoteBar: '#3b6ea5', titleInk: '#1d3a5f', gridLine: '#dbe5f0', margin: '#f0b4b4' },
+    light: { ink: '#eef2f7', sub: '#a9b8cc', accent: '#7db3e8', heading: '#cfe4fb', line: '#3a4a63', codeBg: '#22304a', quoteBar: '#7db3e8', titleInk: '#cfe4fb', gridLine: 'rgba(255,255,255,.16)', margin: 'rgba(255,120,120,.55)' },
+  },
+  fresh: {
+    name: '清新渐变', font: 'sans', fontMult: 1, lineHeight: 1.72, defaultFont: 40,
+    padX: 76, padTop: 72, card: { inset: 44, radius: 36, fill: '#ffffff' }, decor: 'none',
+    bg: { type: 'gradient', from: '#a7f3d0', to: '#bae6fd' },
+    dark: { ink: '#17352b', sub: '#5f7a6e', accent: '#0e9f6e', heading: '#123f30', line: '#e2efe8', codeBg: '#eef7f2', quoteBar: '#34c98e', titleInk: '#123f30' },
+    light: null,
+  },
+};
+
+const state = {
+  sourceType: 'text',
+  title: '',
+  author: null, // {name, handle, avatarDataUrl, verified, avatarImg}
+  sourceDate: '',
+  media: [], // {dataUrl, img, width, height, cover}
+  template: 'geek',
+  ratio: '3:4',
+  fontSize: 38,
+  gradient: null, // {from,to} | null = template bg
+  showAuthor: true,
+  footerText: '',
+  pages: [], // {canvas, items}
+  hasDoc: false,
+};
+
+/* ---------- small utils ---------- */
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+function luminance(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return 0;
+  const n = parseInt(m[1], 16);
+  return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+}
+function paletteFor(tpl) {
+  if (!tpl.light) return tpl.dark;
+  let light = false;
+  if (state.gradient) {
+    light = (luminance(state.gradient.from) + luminance(state.gradient.to)) / 2 > 0.55;
+  } else if (tpl.bg.type === 'solid') {
+    light = luminance(tpl.bg.color) > 0.55;
+  } else {
+    light = (luminance(tpl.bg.from) + luminance(tpl.bg.to)) / 2 > 0.55;
+  }
+  // For grid: dark palette is the paper-light one; "light" variant is for dark backgrounds.
+  if (tpl.decor === 'grid') return light ? tpl.dark : tpl.light;
+  return light ? tpl.light : tpl.dark;
+}
+
+/* ---------- markdown-lite <-> blocks ---------- */
+function applyBolds(text, bolds) {
+  if (!bolds || !bolds.length) return text;
+  const spans = [...bolds].filter((s) => s.l > 0).sort((a, b) => b.o - a.o);
+  let out = text;
+  let lastStart = Infinity;
+  for (const s of spans) {
+    if (s.o + s.l > lastStart) continue; // skip overlaps
+    lastStart = s.o;
+    out = out.slice(0, s.o) + '**' + out.slice(s.o, s.o + s.l) + '**' + out.slice(s.o + s.l);
+  }
+  return out;
+}
+function blocksToMarkdown(blocks) {
+  const parts = [];
+  let oliN = 0;
+  for (const b of blocks || []) {
+    if (b.kind !== 'oli') oliN = 0;
+    const t = applyBolds(b.text || '', b.bolds);
+    switch (b.kind) {
+      case 'h1': parts.push('# ' + t); break;
+      case 'h2': parts.push('## ' + t); break;
+      case 'h3': parts.push('### ' + t); break;
+      case 'quote': parts.push(t.split('\n').map((l) => '> ' + l).join('\n')); break;
+      case 'li': parts.push('- ' + t); break;
+      case 'oli': oliN += 1; parts.push(oliN + '. ' + t); break;
+      case 'code': parts.push('```\n' + (b.text || '') + '\n```'); break;
+      case 'img': parts.push('![img:' + b.mediaIndex + ']'); break;
+      default: parts.push(t);
+    }
+  }
+  return parts.join('\n\n');
+}
+
+function parseDoc(text) {
+  const blocks = [];
+  const lines = String(text || '').split('\n');
+  let para = [];
+  let quote = [];
+  let inCode = false;
+  let code = [];
+  const flushPara = () => { if (para.length) { blocks.push({ kind: 'p', text: para.join('\n') }); para = []; } };
+  const flushQuote = () => { if (quote.length) { blocks.push({ kind: 'quote', text: quote.join('\n') }); quote = []; } };
+  const flushAll = () => { flushPara(); flushQuote(); };
+  for (const raw of lines) {
+    const line = raw.replace(/\s+$/, '');
+    if (inCode) {
+      if (/^```/.test(line)) { blocks.push({ kind: 'code', text: code.join('\n') }); code = []; inCode = false; }
+      else code.push(raw);
+      continue;
+    }
+    if (/^```/.test(line)) { flushAll(); inCode = true; continue; }
+    let m;
+    if ((m = line.match(/^###\s+(.*)/))) { flushAll(); blocks.push({ kind: 'h3', text: m[1] }); }
+    else if ((m = line.match(/^##\s+(.*)/))) { flushAll(); blocks.push({ kind: 'h2', text: m[1] }); }
+    else if ((m = line.match(/^#\s+(.*)/))) { flushAll(); blocks.push({ kind: 'h1', text: m[1] }); }
+    else if ((m = line.match(/^>\s?(.*)/))) { flushPara(); quote.push(m[1]); }
+    else if ((m = line.match(/^[-*•]\s+(.*)/))) { flushAll(); blocks.push({ kind: 'li', text: m[1] }); }
+    else if ((m = line.match(/^(\d+)[.)]\s+(.*)/))) { flushAll(); blocks.push({ kind: 'oli', text: m[2], num: Number(m[1]) }); }
+    else if ((m = line.match(/^!\[img:(\d+)\]$/))) { flushAll(); blocks.push({ kind: 'img', mediaIndex: Number(m[1]) }); }
+    else if (!line.trim()) { flushAll(); }
+    else { flushQuote(); para.push(line.trim()); }
+  }
+  if (inCode && code.length) blocks.push({ kind: 'code', text: code.join('\n') });
+  flushAll();
+  return blocks;
+}
+
+function parseInline(text) {
+  const runs = [];
+  const parts = String(text || '').split('**');
+  parts.forEach((p, i) => { if (p) runs.push({ text: p, bold: i % 2 === 1 }); });
+  return runs.length ? runs : [{ text: '', bold: false }];
+}
+
+function stripTimestamps(s) {
+  let out = String(s || '')
+    .replace(/\[\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?\]/g, '')
+    .replace(/\(\d{1,2}:\d{2}(?::\d{2})?\)/g, '')
+    .replace(/^\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?\s*[-–—]?\s*/gm, '')
+    .replace(/\b\d{1,2}:\d{2}:\d{2}(?:[.,]\d+)?\b/g, '')
+    .replace(/^\d+\s*$/gm, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  // Long unbroken transcripts: group sentences into readable paragraphs.
+  if (out.length > 500 && !/\n\s*\n/.test(out)) {
+    const sentences = out.split(/(?<=[。！？!?])\s*/).filter(Boolean);
+    const paras = [];
+    for (let i = 0; i < sentences.length; i += 3) paras.push(sentences.slice(i, i + 3).join(''));
+    out = paras.join('\n\n');
+  }
+  return out;
+}
+
+/* ---------- text measurement & wrapping ---------- */
+const measureCanvas = document.createElement('canvas');
+const mctx = measureCanvas.getContext('2d');
+
+function kindSize(tpl, kind) {
+  const base = state.fontSize * tpl.fontMult;
+  switch (kind) {
+    case 'title': return Math.round(base * 1.62);
+    case 'h1': return Math.round(base * 1.45);
+    case 'h2': return Math.round(base * 1.3);
+    case 'h3': return Math.round(base * 1.16);
+    case 'code': return Math.round(base * 0.8);
+    default: return Math.round(base);
+  }
+}
+function fontStr(tpl, kind, bold) {
+  const size = kindSize(tpl, kind);
+  const fam = kind === 'code' ? FONT_MONO : tpl.font === 'mono' ? FONT_MONO : tpl.font === 'kaiti' ? FONT_KAITI : FONT_SANS;
+  const isHeading = kind === 'title' || kind === 'h1' || kind === 'h2' || kind === 'h3';
+  const weight = bold || isHeading ? 800 : tpl.bodyWeight || 400;
+  return weight + ' ' + size + 'px ' + fam;
+}
+function lineHeightFor(tpl, kind) {
+  const size = kindSize(tpl, kind);
+  if (kind === 'title') return Math.round(size * 1.32);
+  if (kind === 'h1' || kind === 'h2' || kind === 'h3') return Math.round(size * 1.38);
+  if (kind === 'code') return Math.round(size * 1.55);
+  return Math.round(size * tpl.lineHeight);
+}
+
+const segmenter = (typeof Intl !== 'undefined' && Intl.Segmenter)
+  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+function graphemes(str) {
+  if (segmenter) return [...segmenter.segment(str)].map((s) => s.segment);
+  return Array.from(str);
+}
+function isCJK(ch) {
+  const c = ch.codePointAt(0) || 0;
+  return (c >= 0x2e80 && c <= 0x9fff) || (c >= 0xf900 && c <= 0xfaff) ||
+    (c >= 0xfe30 && c <= 0xfe6f) || (c >= 0xff00 && c <= 0xffef) ||
+    (c >= 0x20000 && c <= 0x2fa1f) || (c >= 0x3040 && c <= 0x30ff) || (c >= 0xac00 && c <= 0xd7af);
+}
+function isWordChar(ch) { return /[A-Za-z0-9_@#%+=\/~-]/.test(ch); }
+function isTrailPunct(ch) { return /[.,;:!?'"”’%)\]}]/.test(ch); }
+
+// Tokenize runs into wrappable tokens: latin words, single CJK chars, spaces.
+function tokenize(runs, tpl, kind) {
+  const tokens = [];
+  for (const run of runs) {
+    const gs = graphemes(run.text);
+    let word = '';
+    const flushWord = () => { if (word) { tokens.push({ text: word, bold: run.bold, space: false }); word = ''; } };
+    for (const g of gs) {
+      if (g === ' ' || g === '\t' || g === '　') { flushWord(); tokens.push({ text: ' ', bold: run.bold, space: true }); }
+      else if (isCJK(g)) { flushWord(); tokens.push({ text: g, bold: run.bold, space: false }); }
+      else if (isWordChar(g) || isTrailPunct(g)) { word += g; }
+      else { flushWord(); tokens.push({ text: g, bold: run.bold, space: false }); }
+    }
+    flushWord();
+  }
+  for (const t of tokens) {
+    mctx.font = fontStr(tpl, kind, t.bold);
+    t.width = mctx.measureText(t.text).width;
+  }
+  return tokens;
+}
+
+function wrapSegment(runs, tpl, kind, maxW) {
+  const tokens = tokenize(runs, tpl, kind);
+  const lines = [];
+  let cur = [];
+  let curW = 0;
+  const pushLine = () => {
+    // trim trailing spaces
+    while (cur.length && cur[cur.length - 1].space) { curW -= cur[cur.length - 1].width; cur.pop(); }
+    if (cur.length) lines.push({ tokens: cur, width: curW });
+    cur = []; curW = 0;
+  };
+  for (const t of tokens) {
+    if (t.space && cur.length === 0) continue;
+    if (t.width > maxW) {
+      // hard-break an overlong token by grapheme
+      pushLine();
+      let chunk = '';
+      let chunkW = 0;
+      mctx.font = fontStr(tpl, kind, t.bold);
+      for (const g of graphemes(t.text)) {
+        const gw = mctx.measureText(g).width;
+        if (chunkW + gw > maxW && chunk) {
+          lines.push({ tokens: [{ text: chunk, bold: t.bold, space: false, width: chunkW }], width: chunkW });
+          chunk = ''; chunkW = 0;
+        }
+        chunk += g; chunkW += gw;
+      }
+      if (chunk) { cur = [{ text: chunk, bold: t.bold, space: false, width: chunkW }]; curW = chunkW; }
+      continue;
+    }
+    if (curW + t.width > maxW && cur.length) pushLine();
+    if (t.space && cur.length === 0) continue;
+    cur.push(t); curW += t.width;
+  }
+  pushLine();
+  // Heading balance: avoid a single trailing token alone on the last line.
+  if ((kind === 'title' || kind === 'h1' || kind === 'h2' || kind === 'h3') && lines.length >= 2) {
+    const last = lines[lines.length - 1];
+    const prev = lines[lines.length - 2];
+    const lastReal = last.tokens.filter((t) => !t.space);
+    const prevReal = prev.tokens.filter((t) => !t.space);
+    if (lastReal.length === 1 && prevReal.length >= 4) {
+      const move = prev.tokens[prev.tokens.length - 1];
+      if (!move.space && move.width + last.width <= maxW) {
+        prev.tokens.pop();
+        prev.width -= move.width;
+        last.tokens.unshift(move);
+        last.width += move.width;
+      }
+    }
+  }
+  return lines.map((l) => {
+    const runsOut = [];
+    for (const t of l.tokens) {
+      const last = runsOut[runsOut.length - 1];
+      if (last && last.bold === t.bold) last.text += t.text;
+      else runsOut.push({ text: t.text, bold: t.bold });
+    }
+    return { runs: runsOut, width: l.width };
+  });
+}
+
+function wrapBlock(block, tpl, maxW) {
+  const kind = block.kind;
+  const lines = [];
+  const segments = String(block.text || '').split('\n');
+  for (const seg of segments) {
+    if (!seg.trim()) continue;
+    if (kind === 'code') {
+      // code: keep literal lines, hard-wrap by grapheme
+      lines.push(...wrapSegment([{ text: seg, bold: false }], tpl, 'code', maxW));
+    } else {
+      lines.push(...wrapSegment(parseInline(seg), tpl, kind, maxW));
+    }
+  }
+  return lines;
+}
+
+/* ---------- layout & pagination ---------- */
+function pageGeometry(tpl) {
+  const H = RATIO_H[state.ratio];
+  const inset = tpl.card ? tpl.card.inset : 0;
+  const contentX = inset + tpl.padX;
+  const contentW = PAGE_W - 2 * (inset + tpl.padX);
+  const footerH = 92;
+  const bottomLimit = H - inset - footerH;
+  const hasAuthor = state.showAuthor && !!state.author && !!(state.author.name || state.author.handle);
+  const authorH = hasAuthor ? 148 : 0;
+  const slimH = hasAuthor ? 64 : 0;
+  const top1 = inset + tpl.padTop + authorH;
+  const topN = inset + tpl.padTop + slimH;
+  return { H, inset, contentX, contentW, footerH, bottomLimit, hasAuthor, authorH, slimH, top1, topN, cap1: bottomLimit - top1, capN: bottomLimit - topN };
+}
+
+function spaceBefore(tpl, kind, prevKind) {
+  const base = kindSize(tpl, 'p');
+  switch (kind) {
+    case 'title': return 0;
+    case 'h1': return Math.round(base * 0.95);
+    case 'h2': return Math.round(base * 0.85);
+    case 'h3': return Math.round(base * 0.7);
+    case 'li': case 'oli': return (prevKind === 'li' || prevKind === 'oli') ? Math.round(base * 0.22) : Math.round(base * 0.5);
+    case 'quote': return Math.round(base * 0.55);
+    case 'code': return Math.round(base * 0.55);
+    case 'img': return Math.round(base * 0.6);
+    default: return Math.round(base * 0.52);
+  }
+}
+
+function buildUnits(blocks, tpl, geo) {
+  const units = [];
+  let prevKind = null;
+  const pushText = (kind, text, extra = {}) => {
+    const size = kindSize(tpl, kind);
+    let indent = 0;
+    if (kind === 'li' || kind === 'oli') indent = Math.round(size * 1.05);
+    if (kind === 'quote') indent = Math.round(size * 0.85);
+    const maxW = geo.contentW - indent;
+    const lines = wrapBlock({ kind, text }, tpl, maxW);
+    if (!lines.length) return;
+    units.push({
+      kind, lines, indent, lh: lineHeightFor(tpl, kind), size,
+      spaceBefore: spaceBefore(tpl, kind, prevKind),
+      keepWithNext: kind === 'title' || kind === 'h1' || kind === 'h2' || kind === 'h3',
+      ...extra,
+    });
+    prevKind = kind;
+  };
+  if (state.title && state.title.trim()) {
+    const prefix = tpl.decor === 'terminal' ? '> ' : '';
+    pushText('title', prefix + state.title.trim());
+  }
+  for (const b of blocks) {
+    if (b.kind === 'img') {
+      const m = state.media[b.mediaIndex];
+      if (!m || !m.img) continue;
+      const nw = m.img.naturalWidth || m.width || geo.contentW;
+      const nh = m.img.naturalHeight || m.height || Math.round(geo.contentW * 0.62);
+      let w = geo.contentW;
+      let h = Math.round(w * nh / nw);
+      const maxH = Math.round(Math.min(geo.cap1, geo.capN) * 0.52);
+      if (h > maxH) { h = maxH; w = Math.round(h * nw / nh); }
+      units.push({ kind: 'img', img: m.img, w, h, spaceBefore: spaceBefore(tpl, 'img', prevKind), keepWithNext: false });
+      prevKind = 'img';
+    } else if (b.kind === 'oli') {
+      pushText('oli', b.text, { num: b.num || 1 });
+    } else {
+      pushText(b.kind, b.text);
+    }
+  }
+  return units;
+}
+
+function paginate(units, geo) {
+  const pages = [];
+  let page = { items: [] };
+  let y = 0;
+  let cap = geo.cap1;
+  const newPage = () => { pages.push(page); page = { items: [] }; y = 0; cap = geo.capN; };
+  const unitHeight = (u) => (u.kind === 'img' ? u.h : u.lines.length * u.lh);
+
+  units.forEach((u, ui) => {
+    const sb = page.items.length ? u.spaceBefore : 0;
+    if (u.kind === 'img') {
+      if (sb + u.h > cap - y && page.items.length) newPage();
+      const yy = y + (page.items.length ? u.spaceBefore : 0);
+      page.items.push({ kind: 'img', img: u.img, w: u.w, h: u.h, y: yy });
+      y = yy + u.h;
+      return;
+    }
+    // heading keep-with-next: heading + first line of next unit must fit
+    if (u.keepWithNext && page.items.length) {
+      const next = units[ui + 1];
+      const nextFirst = next ? (next.kind === 'img' ? Math.min(next.h, 120) : next.lh) : 0;
+      if (sb + unitHeight(u) + nextFirst > cap - y) newPage();
+    }
+    let firstLine = true;
+    let idx = 0;
+    while (idx < u.lines.length) {
+      const lineSb = firstLine && page.items.length ? u.spaceBefore : 0;
+      if (lineSb + u.lh > cap - y && page.items.length) {
+        // widow control: avoid leaving a single last line on the next page
+        newPage();
+        continue;
+      }
+      // widow control: if this is the last line that fits and exactly one
+      // more line remains, move this line to the next page too.
+      const remainingAfter = u.lines.length - idx - 1;
+      if (remainingAfter === 1 && u.lines.length >= 3 && page.items.length &&
+          lineSb + u.lh * 2 > cap - y) {
+        newPage();
+        continue;
+      }
+      const yy = y + lineSb;
+      page.items.push({
+        kind: u.kind, runs: u.lines[idx].runs, width: u.lines[idx].width,
+        y: yy, h: u.lh, size: u.size, indent: u.indent,
+        bullet: firstLine && (u.kind === 'li' || u.kind === 'oli')
+          ? (u.kind === 'li' ? '•' : (u.num || 1) + '.') : null,
+        firstOfBlock: firstLine, lastOfBlock: idx === u.lines.length - 1,
+      });
+      y = yy + u.lh;
+      idx += 1;
+      firstLine = false;
+    }
+  });
+  if (page.items.length || !pages.length) pages.push(page);
+  return pages;
+}
+
+/* ---------- canvas rendering ---------- */
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+function drawBackground(ctx, tpl, geo) {
+  const H = geo.H;
+  const g = state.gradient || (tpl.bg.type === 'gradient' ? tpl.bg : null);
+  if (g) {
+    const grad = ctx.createLinearGradient(0, 0, PAGE_W, H);
+    grad.addColorStop(0, g.from);
+    grad.addColorStop(1, g.to);
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = tpl.bg.color;
+  }
+  ctx.fillRect(0, 0, PAGE_W, H);
+  if (tpl.decor === 'grid') {
+    const pal = paletteFor(tpl);
+    ctx.strokeStyle = pal.gridLine;
+    ctx.lineWidth = 1;
+    const step = 54;
+    ctx.beginPath();
+    for (let x = step; x < PAGE_W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = step; y < H; y += step) { ctx.moveTo(0, y); ctx.lineTo(PAGE_W, y); }
+    ctx.stroke();
+    ctx.strokeStyle = pal.margin;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(64, 0); ctx.lineTo(64, H);
+    ctx.stroke();
+  }
+  if (tpl.card) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,24,32,.20)';
+    ctx.shadowBlur = 44;
+    ctx.shadowOffsetY = 16;
+    ctx.fillStyle = tpl.card.fill;
+    roundRectPath(ctx, tpl.card.inset, tpl.card.inset, PAGE_W - 2 * tpl.card.inset, H - 2 * tpl.card.inset, tpl.card.radius);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawAvatar(ctx, cx, cy, r, pal, tpl) {
+  const a = state.author;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.clip();
+  if (a && a.avatarImg) {
+    const img = a.avatarImg;
+    const s = Math.max((2 * r) / img.naturalWidth, (2 * r) / img.naturalHeight);
+    const w = img.naturalWidth * s;
+    const h = img.naturalHeight * s;
+    ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+  } else {
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 ' + Math.round(r * 1.05) + 'px ' + FONT_SANS;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const ch = (a && a.name ? a.name.trim().charAt(0) : '?') || '?';
+    ctx.fillText(ch, cx, cy + 2);
+  }
+  ctx.restore();
+}
+
+function drawVerified(ctx, x, cy, pal) {
+  const r = 15;
+  ctx.save();
+  ctx.fillStyle = '#1d9bf0';
+  ctx.beginPath();
+  ctx.arc(x + r, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + r - 6.5, cy + 0.5);
+  ctx.lineTo(x + r - 1.5, cy + 5.5);
+  ctx.lineTo(x + r + 7, cy - 5);
+  ctx.stroke();
+  ctx.restore();
+  return x + 2 * r;
+}
+
+function drawAuthorRow(ctx, tpl, geo, pal, pageIndex) {
+  if (!geo.hasAuthor) return;
+  const a = state.author;
+  const x = geo.contentX;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  if (pageIndex === 0) {
+    const top = geo.inset + tpl.padTop;
+    const r = 46;
+    drawAvatar(ctx, x + r, top + r, r, pal, tpl);
+    const tx = x + 2 * r + 24;
+    ctx.fillStyle = pal.ink;
+    ctx.font = '800 42px ' + (tpl.font === 'mono' ? FONT_MONO : FONT_SANS);
+    const name = a.name || a.handle || '';
+    ctx.fillText(name, tx, top + 4);
+    const nameW = ctx.measureText(name).width;
+    if (a.verified) drawVerified(ctx, tx + nameW + 12, top + 26, pal);
+    ctx.fillStyle = pal.sub;
+    ctx.font = '400 31px ' + (tpl.font === 'mono' ? FONT_MONO : FONT_SANS);
+    const handle = a.handle ? '@' + a.handle.replace(/^@/, '') : '';
+    if (handle) ctx.fillText(handle, tx, top + 58);
+    if (state.sourceDate) {
+      ctx.textAlign = 'right';
+      ctx.fillText(state.sourceDate, geo.contentX + geo.contentW, top + 58);
+      ctx.textAlign = 'left';
+    }
+    const ly = top + geo.authorH - 26;
+    ctx.strokeStyle = pal.line;
+    ctx.lineWidth = tpl.decor === 'terminal' ? 2 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, ly); ctx.lineTo(x + geo.contentW, ly);
+    ctx.stroke();
+    if (tpl.decor === 'terminal') {
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(x, ly - 1, 120, 3);
+    }
+  } else {
+    const top = geo.inset + tpl.padTop;
+    const r = 21;
+    drawAvatar(ctx, x + r, top + r, r, pal, tpl);
+    ctx.fillStyle = pal.sub;
+    ctx.font = '600 27px ' + (tpl.font === 'mono' ? FONT_MONO : FONT_SANS);
+    const label = [a.name, a.handle ? '@' + a.handle.replace(/^@/, '') : ''].filter(Boolean).join(' · ');
+    ctx.fillText(label, x + 2 * r + 14, top + 8);
+    const ly = top + geo.slimH - 14;
+    ctx.strokeStyle = pal.line;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x, ly); ctx.lineTo(x + geo.contentW, ly);
+    ctx.stroke();
+  }
+}
+
+function drawDecorTop(ctx, tpl, geo, pal) {
+  if (tpl.decor === 'terminal') {
+    const y = geo.inset + 34;
+    const colors = ['#ff5f57', '#febc2e', '#28c840'];
+    colors.forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(geo.contentX + 12 + i * 34, y, 9, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.fillStyle = pal.sub;
+    ctx.font = '400 24px ' + FONT_MONO;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('~/cards', geo.contentX + geo.contentW, y + 1);
+    ctx.textAlign = 'left';
+  }
+  if (tpl.decor === 'bar') {
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(geo.contentX, geo.inset + 36, 150, 14);
+  }
+}
+
+function drawFooter(ctx, tpl, geo, pal, pageIndex, total) {
+  const y = geo.H - geo.inset - 62;
+  ctx.textBaseline = 'top';
+  const mono = tpl.font === 'mono';
+  ctx.font = (mono ? '400 ' : '600 ') + '27px ' + (mono ? FONT_MONO : FONT_SANS);
+  ctx.fillStyle = pal.sub;
+  ctx.textAlign = 'left';
+  if (state.footerText) ctx.fillText(state.footerText, geo.contentX, y);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = tpl.decor === 'terminal' ? pal.accent : pal.sub;
+  const label = tpl.decor === 'terminal' ? '[ ' + (pageIndex + 1) + '/' + total + ' ]' : (pageIndex + 1) + ' / ' + total;
+  ctx.fillText(label, geo.contentX + geo.contentW, y);
+  ctx.textAlign = 'left';
+}
+
+function drawPage(ctx, tpl, geo, pal, page, pageIndex, total) {
+  drawBackground(ctx, tpl, geo);
+  drawDecorTop(ctx, tpl, geo, pal);
+  drawAuthorRow(ctx, tpl, geo, pal, pageIndex);
+  const topY = pageIndex === 0 ? geo.top1 : geo.topN;
+  const x0 = geo.contentX;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  for (const it of page.items) {
+    const y = topY + it.y;
+    if (it.kind === 'img') {
+      const x = x0 + Math.round((geo.contentW - it.w) / 2);
+      ctx.save();
+      roundRectPath(ctx, x, y, it.w, it.h, 20);
+      ctx.clip();
+      ctx.drawImage(it.img, x, y, it.w, it.h);
+      ctx.restore();
+      ctx.strokeStyle = pal.line;
+      ctx.lineWidth = 1.5;
+      roundRectPath(ctx, x, y, it.w, it.h, 20);
+      ctx.stroke();
+      continue;
+    }
+    const size = it.size;
+    const drawY = y + Math.round((it.h - size) / 2);
+    if (it.kind === 'code') {
+      ctx.fillStyle = pal.codeBg;
+      roundRectPath(ctx, x0 - 14, y + 2, geo.contentW + 28, it.h - 2, 10);
+      ctx.fill();
+    }
+    if (it.kind === 'quote') {
+      ctx.fillStyle = pal.quoteBar;
+      roundRectPath(ctx, x0 + 2, y + 6, 7, it.h - 12, 3.5);
+      ctx.fill();
+    }
+    if (it.bullet) {
+      ctx.fillStyle = pal.accent;
+      ctx.font = fontStr(tpl, it.kind, true);
+      ctx.fillText(it.bullet, x0, drawY);
+    }
+    let cx = x0 + (it.indent || 0);
+    const isHeading = it.kind === 'title' || it.kind === 'h1' || it.kind === 'h2' || it.kind === 'h3';
+    for (const run of it.runs) {
+      ctx.font = fontStr(tpl, it.kind, run.bold);
+      if (it.kind === 'title') ctx.fillStyle = pal.titleInk;
+      else if (isHeading) ctx.fillStyle = pal.heading;
+      else if (it.kind === 'quote') ctx.fillStyle = pal.ink;
+      else ctx.fillStyle = pal.ink;
+      ctx.fillText(run.text, cx, drawY);
+      cx += ctx.measureText(run.text).width;
+    }
+    if (it.kind === 'title' && it.lastOfBlock && (tpl.decor === 'bar' || tpl.decor === 'grid')) {
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(x0, y + it.h + 6, Math.min(170, Math.max(80, it.width * 0.4)), 8);
+    }
+    if ((it.kind === 'h1' || it.kind === 'h2') && it.lastOfBlock && tpl.decor === 'grid') {
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(x0, y + it.h + 4, Math.min(120, Math.max(60, it.width * 0.35)), 5);
+    }
+  }
+  drawFooter(ctx, tpl, geo, pal, pageIndex, total);
+}
+
+/* ---------- generate ---------- */
+function currentBlocks() {
+  return parseDoc($('#docText').value);
+}
+function syncAuthorFromInputs() {
+  const name = $('#authorName').value.trim();
+  const handle = $('#authorHandle').value.trim().replace(/^@/, '');
+  if (!name && !handle && !(state.author && state.author.avatarDataUrl)) {
+    if (!state.author || (!state.author.name && !state.author.handle)) state.author = null;
+    return;
+  }
+  const prev = state.author || {};
+  state.author = {
+    name: name || prev.name || '',
+    handle: handle || prev.handle || '',
+    avatarDataUrl: prev.avatarDataUrl || null,
+    avatarImg: prev.avatarImg || null,
+    verified: !!prev.verified,
+  };
+}
+
+async function generate(saveToHistory) {
+  const blocks = currentBlocks();
+  const hasText = blocks.some((b) => b.kind !== 'img' && (b.text || '').trim());
+  const hasImg = blocks.some((b) => b.kind === 'img' && state.media[b.mediaIndex] && state.media[b.mediaIndex].img);
+  state.title = $('#docTitle').value.trim();
+  if (!hasText && !hasImg && !state.title) {
+    state.pages = [];
+    state.hasDoc = false;
+    renderPreview();
+    return false;
+  }
+  syncAuthorFromInputs();
+  const tpl = TEMPLATES[state.template];
+  const geo = pageGeometry(tpl);
+  const pal = paletteFor(tpl);
+  const units = buildUnits(blocks, tpl, geo);
+  const pages = paginate(units, geo);
+  state.pages = pages.map((page, i) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = PAGE_W;
+    canvas.height = geo.H;
+    const ctx = canvas.getContext('2d');
+    drawPage(ctx, tpl, geo, pal, page, i, pages.length);
+    return { canvas, items: page.items };
+  });
+  state.hasDoc = true;
+  renderPreview();
+  if (saveToHistory) saveHistory();
+  return true;
+}
+
+function renderPreview() {
+  const box = $('#preview');
+  box.innerHTML = '';
+  if (!state.pages.length) {
+    box.innerHTML = '<div class="empty">还没有卡片。完成第一步后点「生成卡片」。</div>';
+    $('#pageInfo').textContent = '导出为 1080 宽高清 PNG，预览与导出完全一致。';
+    $('#btnZip').disabled = true;
+    return;
+  }
+  state.pages.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'page-box';
+    div.appendChild(p.canvas);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn ghost sm dl';
+    btn.textContent = '下载第 ' + (i + 1) + ' 张 PNG';
+    btn.addEventListener('click', () => downloadPng(i));
+    div.appendChild(btn);
+    box.appendChild(div);
+  });
+  $('#pageInfo').textContent = '共 ' + state.pages.length + ' 张 · 1080 × ' + RATIO_H[state.ratio] + ' · ' + TEMPLATES[state.template].name + '。预览与导出像素一致。';
+  $('#btnZip').disabled = false;
+}
+
+/* ---------- export: PNG + store-mode ZIP (self-written, no deps) ---------- */
+function fileBase() {
+  const t = (state.title || 'card').replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 40);
+  return t || 'card';
+}
+function canvasBlob(canvas) {
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+function triggerDownload(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+async function downloadPng(i) {
+  const blob = await canvasBlob(state.pages[i].canvas);
+  triggerDownload(blob, fileBase() + '-' + String(i + 1).padStart(2, '0') + '.png');
+}
+
+const CRC_TABLE = (() => {
+  const table = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c;
+  }
+  return table;
+})();
+function crc32(bytes) {
+  let crc = -1;
+  for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xff];
+  return (crc ^ -1) >>> 0;
+}
+// files: [{name, data:Uint8Array}] -> Blob (ZIP, store method, UTF-8 names)
+function buildZipStore(files) {
+  const enc = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+  const dosDate = (((now.getFullYear() - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+  for (const f of files) {
+    const nameBytes = enc.encode(f.name);
+    const crc = crc32(f.data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true); // UTF-8 filename flag
+    local.setUint16(8, 0, true); // store
+    local.setUint16(10, dosTime, true);
+    local.setUint16(12, dosDate, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, f.data.length, true);
+    local.setUint32(22, f.data.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    local.setUint16(28, 0, true);
+    chunks.push(new Uint8Array(local.buffer), nameBytes, f.data);
+
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);
+    cen.setUint16(4, 20, true);
+    cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint16(10, 0, true);
+    cen.setUint16(12, dosTime, true);
+    cen.setUint16(14, dosDate, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, f.data.length, true);
+    cen.setUint32(24, f.data.length, true);
+    cen.setUint16(28, nameBytes.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+    offset += 30 + nameBytes.length + f.data.length;
+  }
+  const centralSize = central.reduce((s, c) => s + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+async function downloadZip() {
+  if (!state.pages.length) return;
+  const btn = $('#btnZip');
+  btn.disabled = true;
+  btn.textContent = '正在打包…';
+  try {
+    const files = [];
+    for (let i = 0; i < state.pages.length; i++) {
+      const blob = await canvasBlob(state.pages[i].canvas);
+      files.push({ name: fileBase() + '-' + String(i + 1).padStart(2, '0') + '.png', data: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    triggerDownload(buildZipStore(files), fileBase() + '-cards.zip');
+    toast('已打包 ' + files.length + ' 张卡片');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '全部打包下载 ZIP';
+  }
+}
+
+/* ---------- history (localStorage, no account) ---------- */
+const HISTORY_KEY = 'svc-history-v1';
+function readHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; }
+}
+function writeHistory(list) {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); return true; }
+  catch {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 4))); return true; }
+    catch { return false; }
+  }
+}
+function saveHistory() {
+  const docText = $('#docText').value;
+  if (!docText.trim() && !state.title) return;
+  const mediaData = state.media.map((m) => m.dataUrl).filter(Boolean);
+  const mediaBytes = mediaData.reduce((s, d) => s + d.length, 0);
+  const entry = {
+    id: Date.now().toString(36),
+    ts: Date.now(),
+    title: state.title,
+    docText: docText.slice(0, 30000),
+    author: state.author ? {
+      name: state.author.name, handle: state.author.handle, verified: state.author.verified,
+      avatarDataUrl: state.author.avatarDataUrl && state.author.avatarDataUrl.length < 200000 ? state.author.avatarDataUrl : null,
+    } : null,
+    sourceDate: state.sourceDate,
+    media: mediaBytes < 1500000 ? mediaData : [],
+    settings: {
+      template: state.template, ratio: state.ratio, fontSize: state.fontSize,
+      gradient: state.gradient, showAuthor: state.showAuthor, footerText: state.footerText,
+    },
+    pages: state.pages.length,
+  };
+  const list = readHistory().filter((e) => e.docText !== entry.docText || e.title !== entry.title);
+  list.unshift(entry);
+  writeHistory(list.slice(0, 12));
+  renderHistory();
+}
+function renderHistory() {
+  const list = readHistory();
+  const box = $('#historyBox');
+  const el = $('#historyList');
+  box.hidden = !list.length;
+  el.innerHTML = '';
+  for (const e of list) {
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    const d = new Date(e.ts);
+    const when = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const label = e.title || (e.docText || '').replace(/\s+/g, ' ').slice(0, 28) || '未命名卡组';
+    div.innerHTML = '<div class="t"><div class="tt"></div><div class="tm"></div></div>';
+    div.querySelector('.tt').textContent = label;
+    div.querySelector('.tm').textContent = when + ' · ' + (TEMPLATES[e.settings?.template]?.name || '') + ' · ' + (e.pages || '?') + ' 张';
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.textContent = '×';
+    del.title = '删除';
+    del.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      writeHistory(readHistory().filter((x) => x.id !== e.id));
+      renderHistory();
+    });
+    div.appendChild(del);
+    div.addEventListener('click', () => loadHistoryEntry(e));
+    el.appendChild(div);
+  }
+}
+async function loadHistoryEntry(e) {
+  state.title = e.title || '';
+  $('#docTitle').value = state.title;
+  $('#docText').value = e.docText || '';
+  state.sourceDate = e.sourceDate || '';
+  state.media = [];
+  for (const d of e.media || []) {
+    const img = await loadImage(d);
+    if (img) state.media.push({ dataUrl: d, img, width: img.naturalWidth, height: img.naturalHeight });
+  }
+  if (e.author) {
+    const avatarImg = e.author.avatarDataUrl ? await loadImage(e.author.avatarDataUrl) : null;
+    state.author = { name: e.author.name || '', handle: e.author.handle || '', verified: !!e.author.verified, avatarDataUrl: e.author.avatarDataUrl || null, avatarImg };
+    $('#authorName').value = state.author.name;
+    $('#authorHandle').value = state.author.handle ? '@' + state.author.handle : '';
+  } else {
+    state.author = null;
+    $('#authorName').value = '';
+    $('#authorHandle').value = '';
+  }
+  const s = e.settings || {};
+  if (s.template && TEMPLATES[s.template]) setTemplate(s.template, false);
+  if (s.ratio && RATIO_H[s.ratio]) setRatio(s.ratio, false);
+  if (s.fontSize) { state.fontSize = s.fontSize; $('#fontSize').value = s.fontSize; $('#fontSizeVal').textContent = s.fontSize + 'px'; }
+  state.gradient = s.gradient || null;
+  state.showAuthor = s.showAuthor !== false;
+  $('#showAuthor').checked = state.showAuthor;
+  state.footerText = s.footerText || '';
+  $('#footerText').value = state.footerText;
+  syncGradientUI();
+  renderAuthorPreview();
+  renderMediaStrip();
+  switchTab('text');
+  await generate(false);
+  document.querySelector('#step3').scrollIntoView({ behavior: 'smooth' });
+  toast('已打开历史卡组');
+}
+
+/* ---------- input flows ---------- */
+const FETCH_ERRORS = {
+  bad_url: '链接格式不对，请粘贴完整的帖子链接。',
+  host_not_allowed: '只支持 x.com / twitter.com 的链接。',
+  article_link_needs_status: '这是 Article 直达链接，请改用发帖链接（…/status/…）。',
+  rate_limited: '抓取太频繁了，请等一分钟再试。',
+  not_found: '没找到这条帖子，可能已删除或账号私密。',
+  empty_content: '这条帖子没有可用的文字内容。',
+  too_large: '内容太大了，暂时抓不了。',
+  upstream_error: '抓取服务暂时不可用，请稍后再试。',
+  server_error: '服务器出错了，请稍后再试。',
+};
+function formatDate(s) {
+  const d = new Date(s);
+  if (isNaN(d)) return '';
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+async function doFetch() {
+  const url = $('#xUrl').value.trim();
+  const status = $('#fetchStatus');
+  if (!url) { status.textContent = '先粘贴一条 X 帖子链接。'; status.className = 'status err'; return; }
+  const btn = $('#btnFetch');
+  btn.disabled = true;
+  status.textContent = '正在抓取全文…';
+  status.className = 'status';
+  try {
+    const res = await fetch('/api/fetch?url=' + encodeURIComponent(url));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.error || 'upstream_error');
+    const avatarImg = data.author.avatarDataUrl ? await loadImage(data.author.avatarDataUrl) : null;
+    state.author = {
+      name: data.author.name || '', handle: data.author.screenName || '',
+      verified: !!data.author.verified, avatarDataUrl: data.author.avatarDataUrl || null, avatarImg,
+    };
+    state.sourceDate = formatDate(data.source.createdAt);
+    state.media = [];
+    for (const m of data.media || []) {
+      const img = await loadImage(m.dataUrl);
+      if (img) state.media.push({ dataUrl: m.dataUrl, img, width: m.width, height: m.height, cover: m.cover });
+    }
+    $('#docTitle').value = data.title || '';
+    $('#docText').value = blocksToMarkdown(data.blocks);
+    $('#authorName').value = state.author.name;
+    $('#authorHandle').value = state.author.handle ? '@' + state.author.handle : '';
+    state.sourceType = 'x';
+    renderAuthorPreview();
+    renderMediaStrip();
+    status.textContent = '抓取成功' + (data.source.isArticle ? '（长文全文）' : '') + '，已填入编辑器，可修改后生成。';
+    status.className = 'status ok';
+    switchTab('text');
+    await generate(true);
+    document.querySelector('#step3').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    status.textContent = FETCH_ERRORS[e.message] || '抓取失败，请检查链接后重试。';
+    status.className = 'status err';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderAuthorPreview() {
+  const el = $('#authorPreview');
+  if (state.author && state.author.avatarDataUrl) {
+    el.hidden = false;
+    el.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = state.author.avatarDataUrl;
+    img.alt = '';
+    const span = document.createElement('span');
+    span.textContent = '已获取头像' + (state.author.verified ? ' · 认证账号' : '');
+    el.append(img, span);
+  } else {
+    el.hidden = true;
+    el.innerHTML = '';
+  }
+}
+function renderMediaStrip() {
+  const el = $('#mediaStrip');
+  el.innerHTML = '';
+  state.media.forEach((m, i) => {
+    const div = document.createElement('div');
+    div.className = 'mi';
+    const img = document.createElement('img');
+    img.src = m.dataUrl;
+    img.alt = '配图 ' + (i + 1);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '×';
+    btn.title = '移除这张配图';
+    btn.addEventListener('click', () => removeMedia(i));
+    div.append(img, btn);
+    el.appendChild(div);
+  });
+}
+function removeMedia(i) {
+  state.media.splice(i, 1);
+  let text = $('#docText').value;
+  text = text.replace(/!\[img:(\d+)\]/g, (m0, n) => {
+    const k = Number(n);
+    if (k === i) return '';
+    return '![img:' + (k > i ? k - 1 : k) + ']';
+  }).replace(/\n{3,}/g, '\n\n');
+  $('#docText').value = text;
+  renderMediaStrip();
+  scheduleGenerate(false);
+}
+
+const DEMO = {
+  title: '把长文做成卡片：三步就够了',
+  authorName: '示例作者',
+  authorHandle: '@example',
+  text: [
+    '## 为什么要把长文做成卡片',
+    '长文写得再好，读者也常常没时间读完。把核心内容拆成一组图片卡，滑动就能看完重点，收藏率和转发率都会高很多。',
+    '## 做好卡片的三个要点',
+    '- **标题先行**：第一张卡就把结论说清楚，读者才愿意往下翻。',
+    '- **一段一意**：每段只讲一个意思，长句拆短，段落之间留呼吸感。',
+    '- **页码齐全**：标上 1/5、2/5，读者知道进度，也更愿意看完。',
+    '> 好卡片不是把文章截图，而是把文章重新排版。',
+    '## 接下来可以试试',
+    '把你最近写的一篇长文粘贴进来，换一套模板，调一下字号，看看自动分成的卡组。满意之后，一键打包下载就能发出去。',
+    '这段是示例文字，替换成你自己的内容即可。',
+  ].join('\n\n'),
+};
+function loadDemo(auto) {
+  $('#docTitle').value = DEMO.title;
+  $('#docText').value = DEMO.text;
+  $('#authorName').value = DEMO.authorName;
+  $('#authorHandle').value = DEMO.authorHandle;
+  state.author = { name: DEMO.authorName, handle: 'example', verified: false, avatarDataUrl: null, avatarImg: null };
+  state.sourceDate = '';
+  state.media = [];
+  renderAuthorPreview();
+  renderMediaStrip();
+  if (!auto) switchTab('text');
+}
+
+/* ---------- controls ---------- */
+let regenTimer = null;
+function scheduleGenerate(save) {
+  if (!state.hasDoc && !$('#docText').value.trim()) return;
+  clearTimeout(regenTimer);
+  regenTimer = setTimeout(() => generate(!!save), 140);
+}
+function switchTab(name) {
+  $$('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+  $('#panel-x').hidden = name !== 'x';
+  $('#panel-text').hidden = name !== 'text';
+  $('#panel-podcast').hidden = name !== 'podcast';
+}
+function setTemplate(name, regen = true) {
+  state.template = name;
+  $$('.tpl-btn').forEach((b) => b.classList.toggle('on', b.dataset.tpl === name));
+  const def = TEMPLATES[name].defaultFont;
+  state.fontSize = def;
+  $('#fontSize').value = def;
+  $('#fontSizeVal').textContent = def + 'px';
+  if (regen) scheduleGenerate(false);
+}
+function setRatio(r, regen = true) {
+  state.ratio = r;
+  $$('#ratioSeg button').forEach((b) => b.classList.toggle('on', b.dataset.ratio === r));
+  if (regen) scheduleGenerate(false);
+}
+function syncGradientUI() {
+  $$('.grad-preset').forEach((b) => {
+    b.classList.toggle('on', !!state.gradient && b.dataset.from === state.gradient.from && b.dataset.to === state.gradient.to);
+  });
+  if (state.gradient) {
+    $('#gradFrom').value = state.gradient.from;
+    $('#gradTo').value = state.gradient.to;
+  }
+}
+
+function bindUI() {
+  $$('.tabs button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  $('#btnFetch').addEventListener('click', doFetch);
+  $('#xUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') doFetch(); });
+  $('#btnDemo').addEventListener('click', async () => { loadDemo(false); await generate(false); toast('已填入示例，可直接改成你的内容'); });
+  $('#btnPodcast').addEventListener('click', async () => {
+    const raw = $('#podcastText').value;
+    const status = $('#podcastStatus');
+    if (!raw.trim()) { status.textContent = '先粘贴逐字稿。'; status.className = 'status err'; return; }
+    const cleaned = stripTimestamps(raw);
+    $('#docText').value = cleaned;
+    if (!$('#docTitle').value.trim()) $('#docTitle').value = '播客精华';
+    state.sourceType = 'podcast';
+    status.textContent = '已去掉时间戳并填入编辑器。';
+    status.className = 'status ok';
+    switchTab('text');
+    await generate(true);
+  });
+  $('#btnGenerate').addEventListener('click', async () => {
+    const ok = await generate(true);
+    if (ok) document.querySelector('#step3').scrollIntoView({ behavior: 'smooth' });
+    else toast('先输入内容再生成');
+  });
+  $$('.tpl-btn').forEach((b) => b.addEventListener('click', () => setTemplate(b.dataset.tpl)));
+  $$('#ratioSeg button').forEach((b) => b.addEventListener('click', () => setRatio(b.dataset.ratio)));
+  $('#fontSize').addEventListener('input', (e) => {
+    state.fontSize = Number(e.target.value);
+    $('#fontSizeVal').textContent = state.fontSize + 'px';
+    scheduleGenerate(false);
+  });
+  $$('.grad-preset').forEach((b) => b.addEventListener('click', () => {
+    state.gradient = { from: b.dataset.from, to: b.dataset.to };
+    syncGradientUI();
+    scheduleGenerate(false);
+  }));
+  const onCustomGrad = () => {
+    state.gradient = { from: $('#gradFrom').value, to: $('#gradTo').value };
+    syncGradientUI();
+    scheduleGenerate(false);
+  };
+  $('#gradFrom').addEventListener('input', onCustomGrad);
+  $('#gradTo').addEventListener('input', onCustomGrad);
+  $('#btnGradReset').addEventListener('click', () => { state.gradient = null; syncGradientUI(); scheduleGenerate(false); });
+  $('#showAuthor').addEventListener('change', (e) => { state.showAuthor = e.target.checked; scheduleGenerate(false); });
+  $('#footerText').addEventListener('input', (e) => { state.footerText = e.target.value.trim(); scheduleGenerate(false); });
+  ['docTitle', 'docText', 'authorName', 'authorHandle'].forEach((id) => {
+    $('#' + id).addEventListener('input', () => scheduleGenerate(false));
+  });
+  $('#btnZip').addEventListener('click', downloadZip);
+  $('#btnClearHistory').addEventListener('click', () => { writeHistory([]); renderHistory(); toast('历史已清空'); });
+}
+
+/* ---------- init ---------- */
+bindUI();
+renderHistory();
+loadDemo(true);
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => generate(false));
+} else {
+  generate(false);
+}
+// Test hooks (also handy for debugging in console).
+window.SVC = {
+  state, TEMPLATES, generate, parseDoc, blocksToMarkdown, stripTimestamps,
+  buildZipStore, crc32, paginate, buildUnits, pageGeometry, paletteFor,
+  setTemplate, setRatio, loadDemo,
+  pageCount: () => state.pages.length,
+  exportPngDataUrl: (i) => state.pages[i].canvas.toDataURL('image/png'),
+  zipBase64: async () => {
+    const files = [];
+    for (let i = 0; i < state.pages.length; i++) {
+      const blob = await canvasBlob(state.pages[i].canvas);
+      files.push({ name: 'card-' + String(i + 1).padStart(2, '0') + '.png', data: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    const zip = buildZipStore(files);
+    const buf = new Uint8Array(await zip.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    return btoa(bin);
+  },
+};
+window.__svcReady = true;
+</script>
+</body>
+</html>
